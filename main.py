@@ -11,6 +11,90 @@ import threading
 import time
 import io
 import re
+import telebot
+from telebot import types
+import sqlite3
+import json
+from datetime import datetime, timedelta
+import csv
+import os
+import random
+import string
+import threading
+import time
+import io
+import re
+
+# ==================== КОНФИГУРАЦИЯ ====================
+TOKEN = "8943340622:AAEya3H_fcqIrdEBV84qNXcKsS-U75XguYw"
+OWNER_ID = 1643532283  # Ваш Telegram ID
+
+bot = telebot.TeleBot(TOKEN)
+
+
+# ==================== БАЗА СКИНОВ ====================  <-- ВСТАВЛЯЙТЕ СЮДА
+def load_skins_db():
+    """Загрузка базы скинов из JSON"""
+    try:
+        with open('skins_db.json', 'r', encoding='utf-8') as f:
+            data = json.load(f)
+
+            # Это словарь, где ключи — названия скинов
+            if isinstance(data, dict):
+                # Проверяем, что ключи — это названия скинов
+                keys = list(data.keys())
+                if keys and isinstance(keys[0], str):
+                    print(f"✅ Загружено {len(data)} скинов (ключи — названия)")
+                    # Преобразуем в список для удобства поиска
+                    return [{'name': key, **value} for key, value in data.items()]
+
+            # Если это список
+            elif isinstance(data, list):
+                print(f"✅ Загружено {len(data)} скинов (список)")
+                return data
+
+            print("❌ Неизвестный формат данных")
+            return []
+
+    except FileNotFoundError:
+        print("❌ Файл skins_db.json не найден!")
+        return []
+    except json.JSONDecodeError as e:
+        print(f"❌ Ошибка в файле skins_db.json: {e}")
+        return []
+
+
+# Загружаем базу при старте
+SKINS_DB = load_skins_db()
+print(f"✅ Загружено {len(SKINS_DB)} скинов")
+print(f"Тип данных: {type(SKINS_DB)}")
+if SKINS_DB:
+    print(f"Первый элемент: {SKINS_DB[0].keys() if isinstance(SKINS_DB[0], dict) else SKINS_DB[0]}")
+
+
+def search_skins(query):
+    """Поиск скинов по названию (автодополнение)"""
+    if not SKINS_DB:
+        return []
+
+    results = []
+    query_lower = query.lower()
+
+    for skin in SKINS_DB:
+        name = skin.get('name', '') or skin.get('market_hash_name', '')
+        if query_lower in name.lower():
+            results.append(name)
+            if len(results) >= 10:
+                break
+    return results
+
+
+# ==================== БАЗА ДАННЫХ ====================
+def init_db():
+    """Инициализация базы данных"""
+    conn = sqlite3.connect('cs2_trader.db')
+    c = conn.cursor()
+    # ... остальной код
 
 # ==================== КОНФИГУРАЦИЯ ====================
 # Токен бота от @BotFather
@@ -126,7 +210,7 @@ def init_db():
               )
               ''')
 
-    # Таблица сделокgit --version
+    # Таблица сделокgit --versiondir cs2-skins-list\
     c.execute('''
               CREATE TABLE IF NOT EXISTS trades
               (
